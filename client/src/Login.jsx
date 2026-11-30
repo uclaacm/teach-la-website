@@ -2,22 +2,23 @@ import React from 'react'
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import axios from 'axios'
+import { loginPayload } from '../../shared/userCrypto.js'
 
 function Login() {
     const [password, setPassword] = useState()
     const [email, setEmail] = useState()
 
-    const handleSubmit = (e) => {
+    const handleSubmit = async (e) => {
         e.preventDefault()
-        axios.post('/api/login', {email, password})
-        .then(result => {
-            console.log(result)
+        try {
+            const payload = await loginPayload(email, password)
+            const result = await axios.post('/api/login', payload)
             if (result.data==="Success") {
                 window.location.assign("/")
             }
-        
-        })
-        .catch(err => console.log(err))
+        } catch (err) {
+            console.log(err)
+        }
     }
 
     return(

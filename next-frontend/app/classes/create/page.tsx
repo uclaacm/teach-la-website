@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { fetchClasses } from '@/services/api';
+import { emailLookup } from '@/lib/userCrypto.js';
 // we will see if these types are necessary in the architecture
 // import { IUser, IClass } from '@/types';
 
@@ -16,8 +17,8 @@ export default function ClassesPage() {
     const [tags, setTags] = useState<string[]>(); 
     const [classPagePath, setClassPagePath] = useState<string>();
     const [githubRepoLink, setGithubRepoLink] = useState<string>();
-    // some unique identifier, maybe the email or we can use usernames
-    const [teachers, setTeachers] = useState<string[]>();
+    // plaintext emails; hashed to emailLookup before POST
+    const [members, setMembers] = useState<string[]>();
     const [dates, setDates] = useState<string[]>();
     const [isPublic, setIsPublic] = useState<boolean>(false);
 
@@ -29,7 +30,7 @@ export default function ClassesPage() {
         setTags([]);
         setClassPagePath('');
         setGithubRepoLink('');
-        setTeachers([]);
+        setMembers([]);
         setDates([]);
         setIsPublic(false);
     }, []);
@@ -51,6 +52,9 @@ export default function ClassesPage() {
         e.preventDefault();
 
         try {
+            const memberLookups = [...new Set(await Promise.all(
+                (members || []).filter(Boolean).map((member) => emailLookup(member))
+            ))];
             const response = await fetch('/api/classes', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json'},
@@ -62,7 +66,7 @@ export default function ClassesPage() {
                     tags,
                     classPagePath,
                     githubRepoLink,
-                    teachers,
+                    members: memberLookups,
                     dates: dates?.map(d => new Date(d)),
                     isPublic
                 })
@@ -176,12 +180,12 @@ export default function ClassesPage() {
           </label>
 
           <label>
-            Teachers (comma separated usernames/emails):
+            Members (comma separated emails):
             <input 
               type="text" 
-              value={teachers ? teachers.join(", ") : ""} 
-              onChange={(e) => setTeachers(e.target.value.split(",").map(t => t.trim()))} 
-              placeholder="alice@test.com, bob_admin"
+              value={members ? members.join(", ") : ""} 
+              onChange={(e) => setMembers(e.target.value.split(",").map(member => member.trim()))} 
+              placeholder="alice@test.com, bob@test.com"
             />
           </label>
 

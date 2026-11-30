@@ -19,9 +19,12 @@ RUN bundle exec jekyll build
 # --- Stage 2: Build the Vite login / signup app ---
 FROM node:22-alpine AS auth-builder
 WORKDIR /app
+ARG VITE_PII_KEY
+ENV VITE_PII_KEY=$VITE_PII_KEY
 COPY ./client/package*.json ./
 RUN npm install
 COPY ./client .
+COPY ./shared /shared
 RUN npm run build
 
 # --- Stage 3: Setup Nginx ---

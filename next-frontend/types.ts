@@ -9,7 +9,7 @@ export interface IClass {
     tags?: string[];
     classPagePath?: string;
     githubRepoLink?: string;
-    teachers: mongoose.Types.ObjectId[];
+    members: mongoose.Types.ObjectId[];
     dates: string[];
     schools?: mongoose.Types.ObjectId[];
     isPublic: boolean;
@@ -17,9 +17,9 @@ export interface IClass {
 
 export interface IUser {
     _id?: string,
-    email: string;
-    username: string;
-    password: string;
+    emailLookup: string;
+    emailCipher: string;
+    usernameCipher: string;
 }
 
 export interface IEvent {

@@ -1,25 +1,57 @@
-'use client'; // This opts-in to Client Component behavior so we can use useState
+'use client';
 
 import { useEffect, useState } from 'react';
+import { decryptPii, registerPayload } from '@/lib/userCrypto.js';
+
+const piiKey = process.env.NEXT_PUBLIC_PII_KEY || '';
+
+type StoredUser = {
+    _id?: string;
+    emailLookup: string;
+    emailCipher: string;
+    usernameCipher: string;
+};
+
+type DisplayUser = {
+    _id?: string;
+    emailLookup: string;
+    email: string;
+    username: string;
+};
 
 export default function UsersPage() {
-    // fix the typing on this later
-  const [users, setUsers] = useState<any[]>([]);
+  const [users, setUsers] = useState<DisplayUser[]>([]);
   const [loading, setLoading] = useState(false);
 
-  // State to hold the form inputs
   const [email, setEmail] = useState('');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
 
-  // 1. Fetch the data (GET)
+  const decryptUsers = async (records: StoredUser[]): Promise<DisplayUser[]> => {
+    return Promise.all(records.map(async (user) => {
+        let emailPlain = '[decrypt failed]';
+        let usernamePlain = '[decrypt failed]';
+        try {
+            emailPlain = await decryptPii(user.emailCipher, piiKey);
+            usernamePlain = await decryptPii(user.usernameCipher, piiKey);
+        } catch (error) {
+            console.error('Failed to decrypt user record', error);
+        }
+        return {
+            _id: user._id,
+            emailLookup: user.emailLookup,
+            email: emailPlain,
+            username: usernamePlain,
+        };
+    }));
+  };
+
   const fetchUsers = async () => {
     try {
-      // Nginx intercepts /api/users and forwards it to Express as /users
       const response = await fetch('/api/users');
       if (response.ok) {
         const data = await response.json();
-        setUsers(data);
+        setUsers(await decryptUsers(data));
       } else {
         console.error("Failed to fetch users");
       }
@@ -28,30 +60,26 @@ export default function UsersPage() {
     }
   };
 
-  // Run the fetch command exactly once when the page loads
   useEffect(() => {
     fetchUsers();
   }, []);
 
-  // 2. Submit the data (POST)
   const handleCreateUser = async (e: React.SubmitEvent) => {
-    console.log("BUTTON WAS CLICKED");
-    e.preventDefault(); // Prevents the browser from refreshing the page
+    e.preventDefault();
     setLoading(true);
 
     try {
+      const payload = await registerPayload(username, email, password, piiKey);
       const response = await fetch('/api/users', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, username, password }),
+        body: JSON.stringify(payload),
       });
 
       if (response.ok) {
-        // Clear the form inputs
         setEmail('');
         setUsername('');
         setPassword('');
-        // Refresh the list to show our new user!
         await fetchUsers();
       } else {
         console.error("Failed to create user");
@@ -76,7 +104,6 @@ export default function UsersPage() {
       
       <div style={{ display: 'flex', gap: '40px', marginTop: '30px' }}>
         
-        {/* Left Column: The Input Form */}
         <div style={{ flex: 1 }}>
           <h2>Create New User</h2>
           <form onSubmit={handleCreateUser} style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
@@ -131,9 +158,11 @@ export default function UsersPage() {
           </form>
         </div>
 
-        {/* Right Column: The Database Records */}
         <div style={{ flex: 1 }}>
           <h2>Live Database Records</h2>
+          <p style={{ fontSize: '12px', color: '#666' }}>
+            Decrypted in the browser. The API never returns passwords.
+          </p>
           <div style={{ 
             background: '#1e1e1e', 
             color: '#00ff00', 

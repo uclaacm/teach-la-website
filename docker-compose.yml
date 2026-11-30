@@ -23,32 +23,39 @@ services:
 
   next_frontend:
     build: 
-      context: ./next-frontend
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: next-frontend/Dockerfile
     container_name: local_nextjs
     environment:
       - API_URL=http://backend:4000/api
-      - NEXT_PUBLIC_API_URL=/api 
+      - NEXT_PUBLIC_API_URL=/api
+      - NEXT_PUBLIC_PII_KEY=${NEXT_PUBLIC_PII_KEY:-replace_with_64_hex_chars}
     depends_on:
       - backend
     volumes:
       - ./next-frontend:/usr/src/app
+      - ./shared:/usr/src/shared
       - /usr/src/app/node_modules
       - /usr/src/app/.next
 
   auth_client:
     build:
-      context: ./client
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: client/Dockerfile
     container_name: local_auth_client
+    environment:
+      - VITE_PII_KEY=${VITE_PII_KEY:-replace_with_64_hex_chars}
     volumes:
       - ./client:/usr/src/app
+      - ./shared:/usr/src/shared
       - /usr/src/app/node_modules
 
   proxy:
     build:
       context: .
       dockerfile: Dockerfile.proxy
+      args:
+        VITE_PII_KEY: ${VITE_PII_KEY:-replace_with_64_hex_chars}
     container_name: local_proxy
     ports:
       # Binds port 80 directly to Nginx

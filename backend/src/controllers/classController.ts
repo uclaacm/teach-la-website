@@ -1,8 +1,6 @@
 import { Request, Response } from 'express';
-import mongoose from 'mongoose';
 import { Class } from '../models/Class';
-import { User } from '../models/User';
-
+import { User } from '../models/User.js';
 
 export async function getClasses(request: Request, response: Response)
 {
@@ -16,21 +14,24 @@ export async function getClasses(request: Request, response: Response)
 
 export async function createClass(request: Request, response: Response) {
     try {
-        const teachers = request.body.teachers;
-        // find the users that correspond to the emails passed in
+        const { members: memberLookupsRaw = [], ...rest } = request.body;
+        const memberLookups = [...new Set(
+            (memberLookupsRaw as string[]).filter((lookup) => Boolean(lookup))
+        )];
+
         const foundUsers = await User.find({
-            email: { $in: teachers }
+            emailLookup: { $in: memberLookups }
         });
 
-        if (foundUsers.length !== teachers.length) {
-            return response.status(404).json({error: "One or more teacher emails do not exist in the database"});
+        if (foundUsers.length !== memberLookups.length) {
+            return response.status(404).json({error: "One or more member emails do not exist in the database"});
         }
 
-        const teacherIds = foundUsers.map(user => user.id);
+        const memberIds = foundUsers.map(user => user.id);
 
         const classData = {
-            ...request.body,
-            teachers: teacherIds
+            ...rest,
+            members: memberIds
         }
 
         const newClass = await Class.create(classData);

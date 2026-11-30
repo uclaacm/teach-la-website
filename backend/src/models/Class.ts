@@ -13,7 +13,7 @@ export interface IClass {
     tags?: string[];
     classPagePath?: string;
     githubRepoLink?: string;
-    teachers: mongoose.Types.ObjectId[];
+    members: mongoose.Types.ObjectId[];
     dates: Date[];
     schools?: mongoose.Types.ObjectId[];
     isPublic: boolean;
@@ -27,7 +27,7 @@ const classSchema = new mongoose.Schema({
     tags: {type: [String], required: false},
     classPagePath: {type: String, required: false},
     githubRepoLink: {type: String, required: false},
-    teachers: {type: mongoose.Schema.Types.ObjectId, required: true, ref: 'User'},
+    members: {type: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }], required: true},
     dates: {type: [Date], required: true},
     schools: {type: mongoose.Schema.Types.ObjectId, required: false, ref: 'School'},
     isPublic: {type: Boolean, required: true}

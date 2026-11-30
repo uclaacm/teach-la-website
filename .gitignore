@@ -71,6 +71,7 @@ vendor/
 # =========================
 # Editor & IDE Settings
 # =========================
+.cursor/
 .idea/
 *.suo
 *.ntvs*

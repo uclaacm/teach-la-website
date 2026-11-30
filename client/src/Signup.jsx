@@ -1,19 +1,27 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import axios from 'axios'
+import { registerPayload } from '../../shared/userCrypto.js'
 
 function Signup() {
     const [name, setName] = useState()
     const [email, setEmail] = useState()
     const [password, setPassword] = useState()
 
-    const handleSubmit = (e) => {
+    const handleSubmit = async (e) => {
         e.preventDefault()
-        axios.post('/api/register', {name, email, password})
-        .then(result => {console.log(result)
-        window.location.assign("/")
-        })
-        .catch(err => console.log(err))
+        try {
+            const payload = await registerPayload(
+                name,
+                email,
+                password,
+                import.meta.env.VITE_PII_KEY,
+            )
+            await axios.post('/api/register', payload)
+            window.location.assign("/")
+        } catch (err) {
+            console.log(err)
+        }
     }
 
     return (
