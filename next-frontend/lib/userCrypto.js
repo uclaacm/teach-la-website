@@ -3,4 +3,4 @@ export {
     emailLookup,
     loginPayload,
     registerPayload,
-} from '../../shared/userCrypto.js';
+} from '@shared/userCrypto.js';
